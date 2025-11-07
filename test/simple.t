@@ -54,3 +54,12 @@ And we convert it to syntax highlighted HTML.
   \xmlns:html{http://www.w3.org/1999/xhtml}\<html:pre>[class]{hilite}{\<html:code>{\<html:span>[class]{ocaml-keyword}{let}\<html:span>[class]{ocaml-source}{ }\<html:span>[class]{ocaml-entity-name-function-binding}{x}\<html:span>[class]{ocaml-source}{ }\<html:span>[class]{ocaml-keyword-operator}{=}\<html:span>[class]{ocaml-source}{ }\<html:span>[class]{ocaml-constant-numeric-decimal-integer}{42}\<html:span>[class]{ocaml-source}{
   }}}
 
+We have had trouble with links in the past, this checks that.
+
+  $ cat >link.md <<EOF
+  > [a link](https://example.org/#hash)
+  > EOF
+
+We ensure the hash is preserved!
+
+  $ graft tree link.md

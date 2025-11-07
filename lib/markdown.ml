@@ -2,14 +2,16 @@ open Forester_core
 open Forester_compiler
 open Astring
 
+let parse_markdown s = Cmarkit.Doc.of_string ~strict:false s
+
 let parse_jekyll_format s =
   match String.cut ~sep:"---\n" s with
-  | None -> Ok (None, Cmarkit.Doc.of_string ~strict:false s)
+  | None -> Ok (None, parse_markdown s)
   | Some (fields, body) ->
       (* Start of the file, we might have YAML *)
       if String.is_empty fields then
         match String.cut ~sep:"---\n" body with
-        | None -> Ok (None, Cmarkit.Doc.of_string ~strict:false s)
+        | None -> Ok (None, parse_markdown s)
         | Some (fields, body) ->
             let fields_yml = Yaml.of_string fields in
             let body = Cmarkit.Doc.of_string ~strict:false body in
@@ -20,7 +22,7 @@ let parse_jekyll_format s =
                     Reporter.diagnostic Reporter.Message.Parse_error
                       ~text:(fun ppf -> Fmt.string ppf m))
               r
-      else Ok (None, Cmarkit.Doc.of_string ~strict:false body)
+      else Ok (None, parse_markdown body)
 
 let inline_to_string v =
   Cmarkit.Inline.to_plain_text ~break_on_soft:true v
@@ -137,7 +139,13 @@ let code_of_inline ?(end_space = false) folder acc (inline : Cmarkit.Inline.t) :
                   in
                   Stdlib.String.lowercase_ascii
                     (String.concat (List.concat txt))
-                else lbl
+                else begin
+                  let buf = Buffer.create 8 in
+                  Cmarkit_html.buffer_add_pct_encoded_string buf lbl;
+                  let v = Buffer.contents buf in
+                  Fmt.pr "Label %s\n%!" v;
+                  v
+                end
               in
               let lbl = String.trim lbl in
               let c =
@@ -300,6 +308,7 @@ type 'a tree = 'a node list
 
 and 'a node = {
   heading : Cmarkit.Inline.t;
+  id : string option;
   level : int;
   value : 'a;
   children : 'a node list;
@@ -340,12 +349,40 @@ let rec add_block_to_level ~level block = function
         { node with children = add_block_to_level ~level block node.children }
         :: rest
 
+let extract_heading_id_from_string s =
+  match String.cut ~sep:"{" s with
+  | None -> None
+  | Some (before, text) -> (
+      match String.cut ~sep:"#" text with
+      | None -> None
+      | Some (_, id) -> (
+          match String.cut ~sep:"}" id with
+          | None -> None
+          | Some (id, _) -> Some (before, String.trim id)))
+
+let extract_heading_id il =
+  let id = ref None in
+  let inline _folder = function
+    | Cmarkit.Inline.Text (txt, meta) -> (
+        match extract_heading_id_from_string txt with
+        | Some (before, heading_id) ->
+            id := Some heading_id;
+            Cmarkit.Mapper.ret @@ Cmarkit.Inline.Text (before, meta)
+        | None -> Cmarkit.Mapper.default)
+    | _ -> Cmarkit.Mapper.default
+  in
+  let mapper = Cmarkit.Mapper.make ~inline () in
+  match Cmarkit.Mapper.map_inline mapper il with
+  | None -> Fmt.failwith "Internal error: extracting heading IDs"
+  | Some il -> (il, !id)
+
 let doc_to_tree doc : Cmarkit.Block.t list * Cmarkit.Block.t list tree =
   let block _folder (current_level, toplevel, nodes) = function
     | Cmarkit.Block.Heading (h, _meta) ->
         let level = Cmarkit.Block.Heading.level h in
         let heading = Cmarkit.Block.Heading.inline h in
-        let node = { heading; level; children = []; value = [] } in
+        let heading, id = extract_heading_id heading in
+        let node = { heading; id; level; children = []; value = [] } in
         let nodes = insert_node node nodes in
         Cmarkit.Folder.ret (level, toplevel, nodes)
     | Cmarkit.Block.Blocks (_bs, _) ->
@@ -374,7 +411,7 @@ let title ~config il =
 
 let rec tree_to_code : Config.t -> Cmarkit.Block.t list tree -> Code.t =
  fun config -> function
-  | { children; value = blocks; heading; _ } :: rest ->
+  | { children; value = blocks; heading; id; _ } :: rest ->
       let children = List.rev children in
       let title = title ~config heading in
       let c =
@@ -382,7 +419,7 @@ let rec tree_to_code : Config.t -> Cmarkit.Block.t list tree -> Code.t =
       in
       let current = code_of_doc ~config c in
       let codes = tree_to_code config children in
-      (Range.locate_opt None @@ Code.Subtree (None, title @ current @ codes))
+      (Range.locate_opt None @@ Code.Subtree (id, title @ current @ codes))
       :: tree_to_code config rest
   | [] -> []
 
@@ -403,7 +440,25 @@ let code_of_yaml = function
           (fun acc (k, v) ->
             let id = Code.Ident [ k ] in
             match v with
-            | `String s -> id :: make_group s :: acc
+            | `String s ->
+                if String.equal "date" k then
+                  match
+                    String.cuts ~sep:"-" s
+                    |> List.filter (fun s -> not (String.equal "" s))
+                    |> List.map String.trim
+                  with
+                  | [ year; month; day ] -> (
+                      match
+                        Ptime.of_date
+                          ( int_of_string year,
+                            int_of_string month,
+                            int_of_string day )
+                      with
+                      | None -> invalid_arg s
+                      | Some v ->
+                          id :: (make_group @@ Ptime.to_rfc3339 v) :: acc)
+                  | _ -> id :: make_group s :: acc
+                else id :: make_group s :: acc
             | `Float f -> id :: (make_group @@ string_of_float f) :: acc
             | `Bool b -> id :: (make_group @@ string_of_bool b) :: acc
             | _ -> acc)

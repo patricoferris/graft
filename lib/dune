@@ -10,4 +10,4 @@
   forester.frontend
   hilite
   cmarkit
-  talaria-bibtex))
+  bib))

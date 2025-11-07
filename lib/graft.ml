@@ -37,7 +37,11 @@ let markdown : Kind.markdown preprocessor =
 let bibtex : Kind.bibtex preprocessor =
  fun config path ->
   let bibfile = Eio.Path.load path in
-  let bibs = Bib.parse_doc ~config bibfile in
+  let bibs =
+    Bibtex.parse_doc
+      ~filename:(Eio.Path.native_exn path |> Filename.basename)
+      ~config bibfile
+  in
   let dir =
     let res, p = path in
     (res, Filename.dirname p)

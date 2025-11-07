@@ -23,7 +23,7 @@
    (forester (>= "5.0"))
    cmarkit
    yaml
-   talaria-bibtex
+   bib 
    (hilite (>= "0.5.0"))
    markup
    astring

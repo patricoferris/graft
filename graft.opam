@@ -15,7 +15,7 @@ depends: [
   "forester" {>= "5.0"}
   "cmarkit"
   "yaml"
-  "talaria-bibtex"
+  "bib"
   "hilite" {>= "0.5.0"}
   "markup"
   "astring"
@@ -38,3 +38,6 @@ build: [
 ]
 dev-repo: "git+https://github.com/patricoferris/graft.git"
 x-maintenance-intent: ["(latest)"]
+pin-depends:[
+  [ "bib.dev" "git+https://github.com/patricoferris/ocaml-bibtex#49afcb9d245c487caa0553e8b8df2d095c9eeec9" ]
+]
