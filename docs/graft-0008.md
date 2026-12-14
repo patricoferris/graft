@@ -3,6 +3,10 @@ title: Subheadings are subtrees
 date: 2025-07-15
 ---
 
+```forester
+\import{imports}
+```
+
 Markdown headings are automatically transformed into "anonymous subtrees"
 
 ## Anonymous!
@@ -18,6 +22,10 @@ be a standalone thing inside another text. Furthermore, including a subtree
 will place it below the current hierarchy (as it pertains to the table of contents).
 
 ## Named subtrees {#named-subtrees}
+
+```forester
+\since{0.2}
+```
 
 Sometimes you don't want to create a new file just to have a referenceable
 tree. In this case, you want a named subtree. In the markdown syntax you can

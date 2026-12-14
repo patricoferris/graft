@@ -1,8 +1,13 @@
 ---
-title: Asset links
+title: Asset links and Images
 author: Patrick Ferris
 date: 2026-12-14
 ---
+
+```forester
+\import{imports}
+\since{0.2}
+```
 
 In [Forester], assets are content-addressed. To make this easier, [Forester]
 provides a `route-asset` primitive that will replace the relative path to the

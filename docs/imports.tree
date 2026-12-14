@@ -1,0 +1,4 @@
+\def\since[version]{
+  \xmlns:html{http://www.w3.org/1999/xhtml}
+  \<html:p>[style]{text-align: right}{\<html:i>{Available since \<html:code>{graft.\version}}}
+}
