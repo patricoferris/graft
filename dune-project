@@ -6,7 +6,10 @@
 (generate_opam_files true)
 
 (source
- (github patricoferris/graft))
+ (uri https://git.sirref.org/graft))
+
+(bug_reports https://github.com/graft/issues)
+(homepage https://graft.sirref.org)
 
 (authors "Patrick Ferris <patrick@sirref.org>")
 

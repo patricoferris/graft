@@ -7,8 +7,8 @@ maintainer: ["Patrick Ferris <patrick@sirref.org>"]
 authors: ["Patrick Ferris <patrick@sirref.org>"]
 license: "MIT"
 tags: ["forester"]
-homepage: "https://github.com/patricoferris/graft"
-bug-reports: "https://github.com/patricoferris/graft/issues"
+homepage: "https://graft.sirref.org"
+bug-reports: "https://github.com/graft/issues"
 depends: [
   "dune" {>= "3.19"}
   "ocaml"
@@ -36,5 +36,5 @@ build: [
     "@doc" {with-doc}
   ]
 ]
-dev-repo: "git+https://github.com/patricoferris/graft.git"
+dev-repo: "https://git.sirref.org/graft"
 x-maintenance-intent: ["(latest)"]
