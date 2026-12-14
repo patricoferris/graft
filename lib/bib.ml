@@ -134,63 +134,67 @@ let parse_doc ?filename ~config s =
   let Bibtex.{ items = data; errors } = Bibtex.parse_bibtex_with_errors s in
   match errors with
   | _ :: _ ->
-    Logs.error (Fmt.str "Bibtex parsing: %a" (Fmt.brackets @@ Fmt.list ~sep:Fmt.comma pp_error) errors);
-    Error "parsing bibtex"
+      Logs.error
+        (Fmt.str "Bibtex parsing: %a"
+           (Fmt.brackets @@ Fmt.list ~sep:Fmt.comma pp_error)
+           errors);
+      Error "parsing bibtex"
   | [] ->
-  let entries =
-    List.filter_map (function Bibtex.Entry e -> Some e | _ -> None) data
-  in
-  let source = Grace.Source.{ name = filename; content = s } in
-  let range =
-    Range.create ~source:(`String source) Grace.Byte_index.initial
-      Grace.Byte_index.initial
-  in
-  let entries = List.filter_map to_common entries in
-  let entry_to_document (key, c) =
-    let authors =
-      List.map (fun s -> ("author", `String (Name.display s))) c.authors
-    in
-    let nodes =
-      `O
-        ([
-           ("title", `String c.title);
-           ("date", `String (string_of_int c.year));
-           ("taxon", `String "Reference");
-           ("tag", `String c.kind);
-           ( "meta",
-             `O
-               ([ ("doi", Yaml.Util.string c.doi) ]
-               @ string_value "journal" c.journal
-               @ string_value "external" c.url) );
-         ]
-        @ authors)
-    in
-    let lines = Option.map inline_string c.abstract in
-    let md =
-      Cmarkit.Doc.make
-        (Cmarkit.Block.Blocks
-           ( ([
-                Cmarkit.Block.Heading
-                  ( Cmarkit.Block.Heading.make ~level:2
-                      (inline_string "Abstract"),
-                    Cmarkit.Meta.none );
-              ]
-             @
-             match lines with
-             | None -> []
-             | Some lines ->
-                 [
-                   Cmarkit.Block.Paragraph
-                     (Cmarkit.Block.Paragraph.make lines, Cmarkit.Meta.none);
-                 ]),
-             Cmarkit.Meta.none ))
-    in
-    let meta_nodes =
-      List.map (Range.locate range) @@ Markdown.code_of_yaml ~range (Some nodes)
-    in
-    let body_nodes =
-      Markdown.parse_doc ~config (Cmarkit_commonmark.of_doc md)
-    in
-    (key, meta_nodes @ body_nodes)
-  in
-  Ok (List.map entry_to_document entries)
+      let entries =
+        List.filter_map (function Bibtex.Entry e -> Some e | _ -> None) data
+      in
+      let source = Grace.Source.{ name = filename; content = s } in
+      let range =
+        Range.create ~source:(`String source) Grace.Byte_index.initial
+          Grace.Byte_index.initial
+      in
+      let entries = List.filter_map to_common entries in
+      let entry_to_document (key, c) =
+        let authors =
+          List.map (fun s -> ("author", `String (Name.display s))) c.authors
+        in
+        let nodes =
+          `O
+            ([
+               ("title", `String c.title);
+               ("date", `String (string_of_int c.year));
+               ("taxon", `String "Reference");
+               ("tag", `String c.kind);
+               ( "meta",
+                 `O
+                   ([ ("doi", Yaml.Util.string c.doi) ]
+                   @ string_value "journal" c.journal
+                   @ string_value "external" c.url) );
+             ]
+            @ authors)
+        in
+        let lines = Option.map inline_string c.abstract in
+        let md =
+          Cmarkit.Doc.make
+            (Cmarkit.Block.Blocks
+               ( ([
+                    Cmarkit.Block.Heading
+                      ( Cmarkit.Block.Heading.make ~level:2
+                          (inline_string "Abstract"),
+                        Cmarkit.Meta.none );
+                  ]
+                 @
+                 match lines with
+                 | None -> []
+                 | Some lines ->
+                     [
+                       Cmarkit.Block.Paragraph
+                         (Cmarkit.Block.Paragraph.make lines, Cmarkit.Meta.none);
+                     ]),
+                 Cmarkit.Meta.none ))
+        in
+        let meta_nodes =
+          List.map (Range.locate range)
+          @@ Markdown.code_of_yaml ~range (Some nodes)
+        in
+        let body_nodes =
+          Markdown.parse_doc ~config (Cmarkit_commonmark.of_doc md)
+        in
+        (key, meta_nodes @ body_nodes)
+      in
+      Ok (List.map entry_to_document entries)

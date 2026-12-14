@@ -14,9 +14,11 @@ end
 type 'kind preprocessor =
   Forester_core.Config.t ->
   Eio.Fs.dir_ty Eio.Path.t ->
-  ((Eio.Fs.dir_ty Eio.Path.t
-  * [ `Code of Forester_core.Code.t | `String of string ])
-  list, string) result
+  ( (Eio.Fs.dir_ty Eio.Path.t
+    * [ `Code of Forester_core.Code.t | `String of string ])
+    list,
+    string )
+  result
 
 type pp = E : _ preprocessor -> pp
 
@@ -45,13 +47,14 @@ let bibtex : Kind.bibtex preprocessor =
   match bibs with
   | Error _ as e -> e
   | Ok bibs ->
-  let dir =
-    let res, p = path in
-    (res, Filename.dirname p)
-  in
-  Ok (List.map
-    (fun (key, tree) -> (Eio.Path.(dir / (key ^ ".tree")), `Code tree))
-    bibs)
+      let dir =
+        let res, p = path in
+        (res, Filename.dirname p)
+      in
+      Ok
+        (List.map
+           (fun (key, tree) -> (Eio.Path.(dir / (key ^ ".tree")), `Code tree))
+           bibs)
 
 let tree : Kind.tree preprocessor =
  fun _ path ->
@@ -75,7 +78,8 @@ let find_preprocessor ((_, name) as path) =
       Logs.warning (Fmt.str "Unknown extension: %a" Eio.Path.pp path);
       E noop
   | exception e ->
-      Logs.error (Fmt.str "Error %a (%s)\n%!" Eio.Path.pp path (Printexc.to_string e));
+      Logs.error
+        (Fmt.str "Error %a (%s)\n%!" Eio.Path.pp path (Printexc.to_string e));
       E noop
 
 type t = { config : Forester_core.Config.t }
@@ -101,18 +105,17 @@ let process t in_dir out_dir =
         match process_file t path with
         | Error s -> failwith s
         | Ok trees ->
-        Eio.Fiber.List.iter ~max_fibers:5
-          (fun ((_, rel), code) ->
-            Eio.Path.(mkdirs ~perm:0o755 ~exists_ok:true out_dir);
-            let path = out_dir / rel in
-            let content =
-              match code with
-              | `String s -> s
-              | `Code c -> Fmt.str "%a" Forester_core.Pp_code.code c
-            in
-            Eio.Path.save ~create:(`Or_truncate 0o644) path content)
-          trees
-    )
+            Eio.Fiber.List.iter ~max_fibers:5
+              (fun ((_, rel), code) ->
+                Eio.Path.(mkdirs ~perm:0o755 ~exists_ok:true out_dir);
+                let path = out_dir / rel in
+                let content =
+                  match code with
+                  | `String s -> s
+                  | `Code c -> Fmt.str "%a" Forester_core.Pp_code.code c
+                in
+                Eio.Path.save ~create:(`Or_truncate 0o644) path content)
+              trees)
     | `Directory ->
         Eio.Path.(ensure_dir (out_dir / rel));
         Eio.Path.read_dir path |> List.iter (fun f -> loop (path / f))

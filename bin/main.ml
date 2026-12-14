@@ -10,12 +10,12 @@ let single_file_cmd file =
   match Graft.process_file config path with
   | Error s -> failwith s
   | Ok trees ->
-  List.iter
-    (fun (_, v) ->
-      match v with
-      | `String s -> Fmt.pr "%s\n" s
-      | `Code c -> Fmt.pr "%a\n" Forester_core.Pp_code.code c)
-    trees
+      List.iter
+        (fun (_, v) ->
+          match v with
+          | `String s -> Fmt.pr "%s\n" s
+          | `Code c -> Fmt.pr "%a\n" Forester_core.Pp_code.code c)
+        trees
 
 let preprocess_cmd input_dir output_dir =
   Eio_main.run @@ fun env ->

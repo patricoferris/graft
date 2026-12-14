@@ -114,9 +114,13 @@ let convert_html_to_forester (html : html) =
 let link_dest_and_title ld =
   let dest =
     match Cmarkit.Link_definition.dest ld with
-    | None -> ""
-    | Some (link, _) when Cmarkit.Inline.Link.is_unsafe link -> ""
-    | Some (link, _) -> link
+    | None -> `None
+    | Some (link, _) when Cmarkit.Inline.Link.is_unsafe link -> `None
+    | Some (link, _) -> (
+        let uri = Uri.of_string link in
+        match Uri.scheme uri with
+        | Some "route-asset" -> `Route (Uri.path uri)
+        | _ -> `Link link)
   in
   let title =
     match Cmarkit.Link_definition.title ld with
@@ -130,19 +134,50 @@ let make_link t lbl meta =
   let link, title = link_dest_and_title t in
   let r = range_of_meta meta in
   let txt' = Code.Group (Squares, lbl) |> Range.locate r in
-  let lbl =
-    if link = "" then Stdlib.String.lowercase_ascii title
-    else begin
-      let buf = Buffer.create 8 in
-      Cmarkit_html.buffer_add_pct_encoded_string buf link;
-      Buffer.contents buf
-    end
+  let link : Code.t =
+    match link with
+    | `None | `Link "" ->
+        let lbl = Stdlib.String.lowercase_ascii title in
+        [
+          (if needs_verb lbl then Range.locate r (Code.Verbatim lbl)
+           else Range.locate r (Code.Text lbl));
+        ]
+    | `Link link ->
+        let buf = Buffer.create 8 in
+        Cmarkit_html.buffer_add_pct_encoded_string buf link;
+        let lbl = Buffer.contents buf |> String.trim in
+        [
+          (if needs_verb lbl then Range.locate r (Code.Verbatim lbl)
+           else Range.locate r (Code.Text lbl));
+        ]
+    | `Route a ->
+        let asset = Code.Text a in
+        make_ident ~ident_range:r ~group_range:r ~ident:"route-asset"
+          [ Range.locate r asset ]
   in
-  let lbl = String.trim lbl in
-  let c = if needs_verb lbl then Code.Verbatim lbl else Code.Text lbl in
-  let link = Range.locate (range_of_meta meta) c in
-  let ref = Code.Group (Parens, [ link ]) |> Range.locate r in
+  let ref = Code.Group (Parens, link) |> Range.locate r in
   [ txt'; ref ]
+
+let make_img ~link ~alt =
+  let link =
+    match link with
+    | `None | `Link "" -> ""
+    | `Link l -> l
+    | `Route r -> Fmt.str "\\route-asset{%s}" r
+  in
+  let html =
+    Element ("img", [ ("src", link); ("alt", alt) ], [])
+    |> convert_html_to_forester
+  in
+  let html = "\\xmlns:html{http://www.w3.org/1999/xhtml}\n" ^ html in
+  let codes =
+    match parse_anon html with
+    | Ok codes -> codes
+    | Error diag ->
+        Forester_parser.Parse.pp_error Fmt.stderr diag;
+        failwith "Failed to parse forester HTML"
+  in
+  codes
 
 let code_of_inline ?(end_space = false) defs folder acc
     (inline : Cmarkit.Inline.t) : Code.t Cmarkit.Folder.result =
@@ -222,6 +257,20 @@ let code_of_inline ?(end_space = false) defs folder acc
       let range = range_of_meta meta in
       let code = Range.locate range code in
       Cmarkit.Folder.ret (acc @ [ code ])
+  | Cmarkit.Inline.Image (link, _meta) -> (
+      let txt = Cmarkit.Inline.Link.text link in
+      match Cmarkit.Inline.Link.reference_definition defs link with
+      | None -> Cmarkit.Folder.default
+      | Some (Cmarkit.Link_definition.Def (t, _meta)) ->
+          let link, _title = link_dest_and_title t in
+          let alt =
+            Cmarkit.Inline.to_plain_text ~break_on_soft:false txt
+            |> List.map (String.concat ~sep:"")
+            |> String.concat ~sep:"\n"
+          in
+          let img = make_img ~link ~alt in
+          Cmarkit.Folder.ret (acc @ img)
+      | _ -> `Default)
   | _ -> Cmarkit.Folder.default
 
 let code_of_block ?(wrap = true) folder acc (block : Cmarkit.Block.t) :

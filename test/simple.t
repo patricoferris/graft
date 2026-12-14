@@ -170,3 +170,29 @@ Bib entries without a title will not be parsed and converted into trees.
   $ graft tree err.bib 
   warning: Warning: Skipping Bibtex Entry no_title 2026
 
+Images are converted to HTML directly.
+
+  $ cat > index.md <<EOF
+  > ![My image](assets/images.png)
+  > EOF
+
+  $ graft tree index.md
+  
+  \p{\xmlns:html{http://www.w3.org/1999/xhtml}\<html:img>[src]{assets/images.png}[alt]{My image}{}}
+
+Users can request an asset to be routed using the `route-asset` URI scheme.
+
+  $ cat > index.md <<EOF
+  > [A normal link](https://example.org)
+  > 
+  > [My paper](route-asset:assets/paper.pdf)
+  > 
+  > Which also works in images of course.
+  > ![My image](route-asset:assets/img.png)
+  > EOF
+
+  $ graft tree index.md
+  
+  \p{[A normal link](https://example.org)}
+  \p{[My paper](\route-asset{assets/paper.pdf})}
+  \p{Which also works in images of course. \xmlns:html{http://www.w3.org/1999/xhtml}\<html:img>[src]{\route-asset{assets/img.png}}[alt]{My image}{}}
