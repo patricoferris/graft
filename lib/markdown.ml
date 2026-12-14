@@ -207,7 +207,7 @@ let code_of_inline ?(end_space = false) defs folder acc
             String.concat ~sep:"\n"
               (Cmarkit.Inline.to_plain_text ~break_on_soft:false txt
               |> List.concat)
-            |> String.trim |> Stdlib.String.lowercase_ascii
+            |> String.trim
           in
           let r = range_of_meta meta in
           let txt' =
@@ -215,7 +215,11 @@ let code_of_inline ?(end_space = false) defs folder acc
             |> Range.locate r
           in
           let c =
-            let lbl = String.map (function ' ' -> '-' | c -> c) lbl in
+            let lbl =
+              String.map
+                (function ' ' -> '-' | c -> c)
+                (Stdlib.String.lowercase_ascii lbl)
+            in
             if needs_verb lbl then Code.Verbatim lbl else Code.Text lbl
           in
           let link = Range.locate (range_of_meta meta) c in

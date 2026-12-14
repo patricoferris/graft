@@ -185,6 +185,8 @@ Users can request an asset to be routed using the `route-asset` URI scheme.
   $ cat > index.md <<EOF
   > [A normal link](https://example.org)
   > 
+  > [A tree link]
+  > 
   > [My paper](route-asset:assets/paper.pdf)
   > 
   > Which also works in images of course.
@@ -194,5 +196,6 @@ Users can request an asset to be routed using the `route-asset` URI scheme.
   $ graft tree index.md
   
   \p{[A normal link](https://example.org)}
+  \p{[A tree link](a-tree-link)}
   \p{[My paper](\route-asset{assets/paper.pdf})}
   \p{Which also works in images of course. \xmlns:html{http://www.w3.org/1999/xhtml}\<html:img>[src]{\route-asset{assets/img.png}}[alt]{My image}{}}
