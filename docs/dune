@@ -1,3 +1,0 @@
-(copy_files
- (mode promote)
- (files ../CHANGES.md))

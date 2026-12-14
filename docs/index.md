@@ -16,5 +16,5 @@ to their individual trees.
 \transclude{graft-0001}
 \transclude{graft-0002}
 \transclude{graft-0006}
-\transclude{CHANGES}
+\transclude{releases}
 ```
