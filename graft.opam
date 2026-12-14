@@ -12,11 +12,11 @@ bug-reports: "https://github.com/patricoferris/graft/issues"
 depends: [
   "dune" {>= "3.19"}
   "ocaml"
-  "forester" {>= "5.0"}
+  "forester" {>= "6.0"}
   "cmarkit"
   "yaml"
-  "bib"
-  "hilite" {>= "0.5.0"}
+  "bibfmt"
+  "hilite" {>= "0.6.0"}
   "markup"
   "astring"
   "eio_main"
@@ -38,6 +38,3 @@ build: [
 ]
 dev-repo: "git+https://github.com/patricoferris/graft.git"
 x-maintenance-intent: ["(latest)"]
-pin-depends:[
-  [ "bib.dev" "git+https://github.com/patricoferris/ocaml-bibtex#49afcb9d245c487caa0553e8b8df2d095c9eeec9" ]
-]

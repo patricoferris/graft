@@ -30,9 +30,7 @@ For example, consider the following bibtex entry.
 We have placed this in a file called `refs.bib` and can [directly reference
 the entry with `mokhov-build-systems`](mokhov-build-systems)!
 
+We are able to parse Bibtex thanks to [Marcello](https://www.mseri.me/) and his
+wonderful library [bibfmt]! 
 
-<p style="background-color: lightyellow; padding: 1em;">
-<strong>Warning</strong>: the bibtex is quite fragile due to the parser we use. At some point
-I hope to help make this better. Using the above entry as an example would be wise. For example,
-middle name initials are not supported in author names.
-</p>
+[bibfmt]: https://ocaml.org/p/bibfmt/

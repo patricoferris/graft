@@ -8,6 +8,7 @@
   forester.core
   forester.compiler
   forester.frontend
-  hilite
+  forester.parser
+  hilite.markdown
   cmarkit
-  bib))
+  bibfmt))

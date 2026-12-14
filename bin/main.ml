@@ -7,12 +7,14 @@ let single_file_cmd file =
   let fs = Eio.Stdenv.fs env in
   let config = Graft.v fs in
   let path = Eio.Path.(fs / file) in
-  let trees = Graft.process_file config path in
+  match Graft.process_file config path with
+  | Error s -> failwith s
+  | Ok trees ->
   List.iter
     (fun (_, v) ->
       match v with
       | `String s -> Fmt.pr "%s\n" s
-      | `Code c -> Fmt.pr "%a\n" Graft.Pp.code c)
+      | `Code c -> Fmt.pr "%a\n" Forester_core.Pp_code.code c)
     trees
 
 let preprocess_cmd input_dir output_dir =

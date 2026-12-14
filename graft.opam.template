@@ -1,3 +1,0 @@
-pin-depends:[
-  [ "bib.dev" "git+https://github.com/patricoferris/ocaml-bibtex#49afcb9d245c487caa0553e8b8df2d095c9eeec9" ]
-]

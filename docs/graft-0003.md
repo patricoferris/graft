@@ -3,7 +3,7 @@ title: YAML Frontmatter
 date: 2025-07-14
 ---
 
-The markdown format for [Graft]() follows the Jekyll-style YAML
+The markdown format for [Graft](index) follows the Jekyll-style YAML
 frontmatter format. For example:
 
 ~~~

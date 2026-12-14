@@ -3,9 +3,21 @@ title: Other Special Code Blocks
 date: 2025-07-14
 ---
 
-There are two other (for now) code blocks that are treated differently
-by [Graft]().
+[Graft](index) uses [hilite] to provide, limited, build time syntax
+highlighting. Consult the [hilite] documentation to see the currently supported
+set of grammars.
 
-1. `ocaml` code blocks will be run through [hilite](https://ocaml.org/p/hilite) and
-   converted to HTML.
+```ocaml
+let () = print_endline "OCaml works!"
+```
+
+Use whatever you fancy!
+
+```python
+def hello():
+  print("So does Python!")
+```
+
+
+[Hilite]: https://patrick.sirref.org/hilite
 

@@ -1,4 +1,3 @@
-module Pp = Pp
 module Markdown = Markdown
 module Bib = Bib
 
@@ -15,9 +14,9 @@ end
 type 'kind preprocessor =
   Forester_core.Config.t ->
   Eio.Fs.dir_ty Eio.Path.t ->
-  (Eio.Fs.dir_ty Eio.Path.t
+  ((Eio.Fs.dir_ty Eio.Path.t
   * [ `Code of Forester_core.Code.t | `String of string ])
-  list
+  list, string) result
 
 type pp = E : _ preprocessor -> pp
 
@@ -32,28 +31,32 @@ let tree_ext path =
 let markdown : Kind.markdown preprocessor =
  fun config path ->
   let document = Eio.Path.load path in
-  [ (tree_ext path, `Code (Markdown.parse_doc ~config document)) ]
+  let doc = Markdown.parse_doc ~config document in
+  Ok [ (tree_ext path, `Code doc) ]
 
 let bibtex : Kind.bibtex preprocessor =
  fun config path ->
   let bibfile = Eio.Path.load path in
   let bibs =
-    Bibtex.parse_doc
+    Bib.parse_doc
       ~filename:(Eio.Path.native_exn path |> Filename.basename)
       ~config bibfile
   in
+  match bibs with
+  | Error _ as e -> e
+  | Ok bibs ->
   let dir =
     let res, p = path in
     (res, Filename.dirname p)
   in
-  List.map
+  Ok (List.map
     (fun (key, tree) -> (Eio.Path.(dir / (key ^ ".tree")), `Code tree))
-    bibs
+    bibs)
 
 let tree : Kind.tree preprocessor =
  fun _ path ->
   let tree = Eio.Path.load path in
-  [ (path, `String tree) ]
+  Ok [ (path, `String tree) ]
 
 let apply_pp config path (E pp) = pp config path
 
@@ -61,7 +64,7 @@ let ensure_dir p =
   try Eio.Path.mkdir ~perm:0o755 p
   with Eio.Io (Eio.Fs.E (Eio.Fs.Already_exists _), _) -> ()
 
-let noop _ _ = []
+let noop _ _ = Ok []
 
 let find_preprocessor ((_, name) as path) =
   match Filename.extension name with
@@ -69,10 +72,10 @@ let find_preprocessor ((_, name) as path) =
   | ".bib" -> E bibtex
   | ".tree" -> E tree
   | _ ->
-      Fmt.epr "Unknown extension: %a\n%!" Eio.Path.pp path;
+      Logs.warning (Fmt.str "Unknown extension: %a" Eio.Path.pp path);
       E noop
   | exception e ->
-      Fmt.epr "Error %a (%s)\n%!" Eio.Path.pp path (Printexc.to_string e);
+      Logs.error (Fmt.str "Error %a (%s)\n%!" Eio.Path.pp path (Printexc.to_string e));
       E noop
 
 type t = { config : Forester_core.Config.t }
@@ -80,7 +83,11 @@ type t = { config : Forester_core.Config.t }
 let v cwd =
   let toml = Eio.Path.(load (cwd / "forest.toml")) in
   let config =
-    Forester_frontend.Config_parser.parse_forest_config_string toml
+    Forester_compiler.Config_parser.parse_forest_config_string toml |> function
+    | Ok v -> v
+    | Error e ->
+        Forester_compiler.Config_error.pp Fmt.stderr e;
+        invalid_arg "forester config"
   in
   { config }
 
@@ -90,8 +97,10 @@ let process t in_dir out_dir =
   ensure_dir out_dir;
   let rec loop ((_, rel) as path) =
     match Eio.Path.kind ~follow:false path with
-    | `Regular_file ->
-        let trees = process_file t path in
+    | `Regular_file -> (
+        match process_file t path with
+        | Error s -> failwith s
+        | Ok trees ->
         Eio.Fiber.List.iter ~max_fibers:5
           (fun ((_, rel), code) ->
             Eio.Path.(mkdirs ~perm:0o755 ~exists_ok:true out_dir);
@@ -99,10 +108,11 @@ let process t in_dir out_dir =
             let content =
               match code with
               | `String s -> s
-              | `Code c -> Fmt.str "%a" Pp.code c
+              | `Code c -> Fmt.str "%a" Forester_core.Pp_code.code c
             in
             Eio.Path.save ~create:(`Or_truncate 0o644) path content)
           trees
+    )
     | `Directory ->
         Eio.Path.(ensure_dir (out_dir / rel));
         Eio.Path.read_dir path |> List.iter (fun f -> loop (path / f))

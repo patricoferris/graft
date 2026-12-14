@@ -1,6 +1,8 @@
 [forest]
+lang = "en"
 trees = [ "trees" ]                   # The directories in which your trees are stored
 assets = ["assets"]                   # The directories in which your assets are stored
+theme = "theme"
 url = "https://graft.sirref.org"
 
 home = "index"

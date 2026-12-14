@@ -20,11 +20,11 @@
  (description "Graft is a tool for writing forester forests using markdown and bibtex")
  (depends
    ocaml
-   (forester (>= "5.0"))
+   (forester (>= "6.0"))
    cmarkit
    yaml
-   bib 
-   (hilite (>= "0.5.0"))
+   bibfmt 
+   (hilite (>= "0.6.0"))
    markup
    astring
    eio_main
